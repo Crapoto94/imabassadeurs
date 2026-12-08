@@ -1,5 +1,6 @@
 const { db, SCHEMA } = require('../../pg_db');
 const mapping = require('../mapping/mapping.service');
+const ExcelJS = require('exceljs');
 
 function periodClause(alias, from, to, params) {
   const clauses = [];
@@ -23,7 +24,9 @@ async function activityByUser(query) {
         (SELECT count(*)::int FROM ${SCHEMA}.comments cm WHERE cm.author_id=u.id ${and(c('cm.created_at'))}) AS comments,
         (SELECT count(*)::int FROM ${SCHEMA}.risks rk WHERE rk.proposed_by=u.id ${and(c('rk.created_at'))}) AS risks,
         (SELECT count(*)::int FROM ${SCHEMA}.experiments e WHERE e.created_by=u.id ${and(c('e.created_at'))}) AS experiments,
-        (SELECT count(*)::int FROM ${SCHEMA}.vote_responses v WHERE v.user_id=u.id ${and(c('v.created_at'))}) AS votes
+        (SELECT count(*)::int FROM ${SCHEMA}.vote_responses v WHERE v.user_id=u.id ${and(c('v.created_at'))}) AS votes,
+        (SELECT count(*)::int FROM ${SCHEMA}.audit_log al WHERE al.user_id=u.id AND al.action='login' ${and(c('al.created_at'))}) AS connections,
+        (SELECT count(*)::int FROM ${SCHEMA}.resource_progress rp WHERE rp.user_id=u.id AND rp.progress_pct >= 100 ${and(c('rp.updated_at'))}) AS consulted
       FROM ${SCHEMA}.users u
     ) t
     ORDER BY (t.resources + t.comments + t.risks + t.experiments + t.votes) DESC
@@ -55,7 +58,9 @@ async function kpis() {
       (SELECT count(*)::int FROM ${SCHEMA}.comments) AS comments,
       (SELECT count(*)::int FROM ${SCHEMA}.risks) AS risks,
       (SELECT count(*)::int FROM ${SCHEMA}.experiments) AS experiments,
-      (SELECT count(*)::int FROM ${SCHEMA}.vote_sessions) AS vote_sessions`);
+      (SELECT count(*)::int FROM ${SCHEMA}.vote_sessions) AS vote_sessions,
+      (SELECT count(*)::int FROM ${SCHEMA}.audit_log WHERE action='login') AS connections,
+      (SELECT count(*)::int FROM ${SCHEMA}.resource_progress WHERE progress_pct >= 100) AS resources_consulted`);
   const active = await db.get(`
     SELECT count(DISTINCT uid)::int AS n FROM (
       SELECT proposed_by AS uid FROM ${SCHEMA}.resources
@@ -94,4 +99,57 @@ async function consensus(user) {
   return mapping.analyseConsensus(user);
 }
 
-module.exports = { activityByUser, interactions, kpis, digestQuality, consensus };
+// ── Export tableur : un classeur Excel unique (3 feuilles) ──
+async function exportWorkbook(query) {
+  const [kpi, act, inter] = await Promise.all([kpis(), activityByUser(query), interactions(query)]);
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'IAmbassadeurs';
+
+  const s1 = wb.addWorksheet('Indicateurs');
+  s1.columns = [
+    { header: 'Indicateur', key: 'label', width: 32 },
+    { header: 'Valeur', key: 'value', width: 16 },
+  ];
+  [
+    ['Comptes', kpi.users_total],
+    ['Agents actifs', kpi.users_active],
+    ['Taux de participation (%)', kpi.participation_rate],
+    ['Connexions (total)', kpi.connections],
+    ['Ressources consultées', kpi.resources_consulted],
+    ['Ressources publiées', kpi.resources],
+    ['Commentaires', kpi.comments],
+    ['Risques', kpi.risks],
+    ['Expérimentations', kpi.experiments],
+    ['Scrutins', kpi.vote_sessions],
+  ].forEach((r) => s1.addRow(r));
+  s1.getColumn(2).alignment = { horizontal: 'right' };
+
+  const s2 = wb.addWorksheet('Activité');
+  s2.columns = [
+    { header: 'Agent', key: 'display_name', width: 28 },
+    { header: 'Direction', key: 'direction', width: 26 },
+    { header: 'Service', key: 'service', width: 24 },
+    { header: 'Connexions', key: 'connections', width: 12 },
+    { header: 'Ressources consultées', key: 'consulted', width: 20 },
+    { header: 'Ressources', key: 'resources', width: 12 },
+    { header: 'Commentaires', key: 'comments', width: 13 },
+    { header: 'Risques', key: 'risks', width: 9 },
+    { header: 'Expérimentations', key: 'experiments', width: 16 },
+    { header: 'Votes', key: 'votes', width: 8 },
+  ];
+  act.forEach((r) => s2.addRow(r));
+
+  const s3 = wb.addWorksheet('Interactions');
+  s3.columns = [
+    { header: 'De', key: 'from', width: 28 },
+    { header: 'Vers', key: 'to', width: 28 },
+    { header: 'Réponses', key: 'replies', width: 10 },
+  ];
+  inter.forEach((r) => s3.addRow({ from: r.from, to: r.to, replies: r.replies }));
+
+  return wb.xlsx.writeBuffer();
+}
+
+module.exports = {
+  activityByUser, interactions, kpis, digestQuality, consensus, exportWorkbook,
+};

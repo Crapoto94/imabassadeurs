@@ -104,6 +104,8 @@ export const getInteractions = (params?: Record<string, unknown>) =>
   api.get<any[]>('/api/v1/analytics/interactions', { params }).then((r) => r.data);
 export const getKpis = () => api.get<any>('/api/v1/analytics/kpis').then((r) => r.data);
 export const getDigestQuality = () => api.get<any[]>('/api/v1/analytics/digest-quality').then((r) => r.data);
+export const exportAnalyticsWorkbook = (params?: Record<string, unknown>) =>
+  api.get<Blob>('/api/v1/analytics/export', { params, responseType: 'blob' }).then((r) => r.data);
 
 // ── Compte ──
 export const setAvatar = (image: string) =>

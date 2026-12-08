@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getActivity, getConsensus, getDigestQuality, getInteractions, getKpis, getStats } from '../api/endpoints';
+import { exportAnalyticsWorkbook, getActivity, getConsensus, getDigestQuality, getInteractions, getKpis, getStats } from '../api/endpoints';
 import { errMsg } from '../api/client';
 import {
   GhostButton, PrimaryButton, ProgressBar, SectionCard, StitchAlert, StitchField, StitchInput, StitchSpinner,
@@ -59,6 +59,21 @@ export default function Analytics() {
     setBusy(true); setError('');
     try { setConsensus(await getConsensus()); }
     catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
+  }
+
+  async function downloadWorkbook() {
+    setError('');
+    try {
+      const blob = await exportAnalyticsWorkbook({ from: from || undefined, to: to || undefined });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'analyse-iambassadeurs.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(errMsg(e)); }
   }
 
   const digestAvg = useMemo(() => {
@@ -135,6 +150,10 @@ export default function Analytics() {
                   <span className="text-error font-medium">{kpis?.risks ?? 0} risques</span><span>•</span>
                   <span className="text-secondary font-medium">{kpis?.vote_sessions ?? 0} scrutins</span>
                 </div>
+                <div className="font-body text-body-sm text-on-surface-variant flex items-center gap-1.5 flex-wrap mt-1">
+                  <span>{kpis?.connections ?? 0} connexions</span><span>•</span>
+                  <span>{kpis?.resources_consulted ?? 0} consultations</span>
+                </div>
               </div>
               <div className="mt-4 flex gap-1 h-1.5 w-full rounded-full overflow-hidden">
                 {dynamicTotal > 0 && (
@@ -200,6 +219,15 @@ export default function Analytics() {
             <GhostButton icon="filter_alt" onClick={load}>Filtrer</GhostButton>
           </SectionCard>
 
+          {/* Export tableur */}
+          <SectionCard className="p-4 flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 font-headline text-label-md text-on-surface">
+              <span className="material-symbols-outlined text-[20px] text-secondary">table_view</span>
+              Tout récupérer dans un seul fichier tableur :
+            </span>
+            <GhostButton icon="download" onClick={downloadWorkbook}>Exporter (Excel)</GhostButton>
+          </SectionCard>
+
           {/* Bento : activité + tops */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <SectionCard className="p-6">
@@ -208,8 +236,8 @@ export default function Analytics() {
                 Activité par utilisateur
               </h2>
               <TableStitch
-                titles={['Utilisateur', 'Ress.', 'Comm.', 'Risques', 'Expé.', 'Votes']}
-                rows={activity.map((a) => [a.display_name, a.resources, a.comments, a.risks, a.experiments, a.votes])}
+                titles={['Utilisateur', 'Connexions', 'Consultés', 'Ress.', 'Comm.', 'Risques', 'Expé.', 'Votes']}
+                rows={activity.map((a) => [a.display_name, a.connections, a.consulted, a.resources, a.comments, a.risks, a.experiments, a.votes])}
               />
             </SectionCard>
             <SectionCard className="p-6">
