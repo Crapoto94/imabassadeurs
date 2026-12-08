@@ -12,6 +12,15 @@ export type Release = { version: string; date: string; type: 'minor' | 'patch'; 
 
 export const VERSIONS: Release[] = [
   {
+    version: '1.4.0', date: '2026-12-08', type: 'minor', title: 'Vidéos, votes prolongeables et export des statistiques',
+    items: [
+      "Base documentaire : ajoutez des vidéos SharePoint/Stream avec une miniature ; elles s'ouvrent dans un nouvel onglet, sans lecteur intégré.",
+      "Votes : une date de prolongation peut être ajoutée à un scrutin ; les IAnimateurs et administrateurs sont prévenus 24 h avant la clôture.",
+      "Édition complète des ressources, expérimentations et risques, y compris les champs facultatifs ; les champs obligatoires sont signalés par une astérisque.",
+      "Analyse : indicateurs d'engagement (connexions, ressources consultées) et export de toutes les données dans un seul fichier Excel.",
+    ],
+  },
+  {
     version: '1.3.1', date: '2026-11-19', type: 'patch', title: 'Notifications des nouvelles ressources',
     items: [
       "Recevez une notification (selon vos préférences) lorsqu'une nouvelle ressource est publiée dans la base documentaire.",
