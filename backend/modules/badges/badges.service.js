@@ -35,13 +35,17 @@ async function get(user) {
     out.admin = (await db.get(`SELECT count(*)::int AS n FROM ${SCHEMA}.backlog_items WHERE status = 'demandee'`)).n;
   }
   // IAnimateurs/Admins : scrutins ouverts qui se terminent dans moins de 24 h (alerte de clôture).
+  // On exclut ses propres scrutins et ceux dont la fenêtre « moins de 24 h » a déjà été
+  // consultée (la visite de la rubrique Votes efface l'alerte, comme les autres pastilles).
   if (user.roles.includes('admin') || user.roles.includes('ianimateur')) {
     out.votes_closing = (await db.get(
       `SELECT count(*)::int AS n FROM ${SCHEMA}.vote_sessions
         WHERE status = 'open'
-          AND COALESCE(extended_closes_at, closes_at) IS NOT NULL
+          AND created_by <> $1
           AND COALESCE(extended_closes_at, closes_at) > now()
-          AND COALESCE(extended_closes_at, closes_at) <= now() + interval '1 day'`
+          AND COALESCE(extended_closes_at, closes_at) <= now() + interval '1 day'
+          AND COALESCE(extended_closes_at, closes_at) - interval '1 day' > $2`,
+      [user.id, seen['votes']]
     )).n;
   }
   return out;

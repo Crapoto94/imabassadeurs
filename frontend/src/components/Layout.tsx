@@ -72,7 +72,9 @@ export default function Layout() {
   }, [navOpen]);
 
   // Alerte de clôture (IAnimateurs/Admins) : pastille sur « Votes » dans les 24 h précédant la fin.
-  const voteClosing = isIanimateur ? (counts.votes_closing ?? 0) : 0;
+  // Masquée tant qu'on est sur la rubrique Votes (la consultation efface l'alerte).
+  const onVotes = location.pathname.startsWith('/votes');
+  const voteClosing = !onVotes && isIanimateur ? (counts.votes_closing ?? 0) : 0;
   const badgeCounts: BadgeCounts = voteClosing > 0
     ? { ...counts, votes: Math.max(counts.votes ?? 0, voteClosing) }
     : counts;
