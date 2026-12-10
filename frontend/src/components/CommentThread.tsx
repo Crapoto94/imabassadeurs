@@ -149,7 +149,7 @@ export default function CommentThread({ entityType, entityId }: { entityType: st
     } catch (e) { setError(errMsg(e)); } finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [entityType, entityId]);
+  useEffect(() => { if (canInteract) load(); /* eslint-disable-next-line */ }, [entityType, entityId, canInteract]);
 
   async function submit() {
     if (!body.trim()) return;
@@ -165,6 +165,9 @@ export default function CommentThread({ entityType, entityId }: { entityType: st
     }
     catch (e) { setError(errMsg(e)); } finally { setBusy(false); }
   }
+
+  // Les discussions ne sont visibles que par les agents dotés d'un rôle.
+  if (!canInteract) return null;
 
   return (
     <div className="space-y-3">

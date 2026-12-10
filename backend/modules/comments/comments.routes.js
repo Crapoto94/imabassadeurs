@@ -5,7 +5,7 @@ const { asyncHandler } = require('../../utils/errors');
 
 const router = express.Router();
 
-router.get('/:entityType/:entityId', requireAuth, asyncHandler(async (req, res) => {
+router.get('/:entityType/:entityId', requireAuth, requireInteract, asyncHandler(async (req, res) => {
   const data = await service.list(req.params.entityType, parseInt(req.params.entityId, 10), req.user.id);
   res.json(data);
 }));
