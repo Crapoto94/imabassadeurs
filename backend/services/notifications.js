@@ -120,7 +120,6 @@ async function sendInstant() {
 async function sendDigests(period) {
   const rows = await db.all(`
     SELECT e.user_id, u.email, u.display_name, u.ad_username,
-           COALESCE(p.frequency, 'daily') AS frequency,
            array_agg(e.message ORDER BY e.created_at) AS messages,
            array_agg(e.id ORDER BY e.created_at) AS ids
       FROM ${SCHEMA}.notification_events e
