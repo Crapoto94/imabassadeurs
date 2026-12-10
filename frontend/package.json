@@ -10,6 +10,9 @@
     "lint": "tsc -b --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/material-symbols-outlined": "^5.3.12",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
     "axios": "^1.13.6",
     "framer-motion": "^11.18.2",
     "lucide-react": "^0.474.0",
