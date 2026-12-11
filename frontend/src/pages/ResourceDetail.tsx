@@ -7,7 +7,7 @@ import AiPanel from '../components/AiPanel';
 import CommentThread from '../components/CommentThread';
 import VideoEmbed, { detectVideo } from '../components/VideoEmbed';
 import VideoThumb from '../components/VideoThumb';
-import PdfEmbed from '../components/PdfEmbed';
+import PdfReader from '../components/PdfReader';
 import { deleteResource, getExperiments, getResource, getRisks, getThemes, rateResource, setResourceMandatory, synthResource, synthResourceThread, updateResource, completeResource } from '../api/endpoints';
 import { API_URL, errMsg } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
@@ -38,6 +38,7 @@ export default function ResourceDetail() {
   const [newThumbnail, setNewThumbnail] = useState<File | null>(null);
   const [experiments, setExperiments] = useState<any[]>([]);
   const [risks, setRisks] = useState<any[]>([]);
+  const [readPct, setReadPct] = useState(0);
 
   useEffect(() => { getThemes({ scope: 'resource' }).then(setAllThemes).catch(() => {}); }, []);
 
@@ -59,21 +60,18 @@ export default function ResourceDetail() {
       });
       setNewFile(null);
       setNewThumbnail(null);
+      setReadPct(data.my_progress || 0);
     } catch (e) { setError(errMsg(e)); }
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [rid]);
 
   async function markRead() {
-    if ((r?.my_progress ?? 0) >= 100) return;
+    if (readPct >= 100) return;
     try { await completeResource(rid); await refresh(); load(); } catch { /* silencieux */ }
   }
 
-  // Auto-marquage : l'ouverture d'un PDF ou d'un aperçu de présentation vaut consultation.
-  useEffect(() => {
-    const consultable = (r?.kind === 'pdf' && r.file_path) || (r?.kind === 'presentation' && r.preview_path);
-    if (consultable && (r.my_progress ?? 0) < 100) markRead();
-    /* eslint-disable-next-line */
-  }, [r?.id]);
+  // La progression de lecture est désormais mesurée par le lecteur PDF (PdfReader).
+  // Le bouton « Marquer comme lu » reste disponible pour forcer la complétion.
 
   if (error) return <Alert kind="error">{error}</Alert>;
   if (!r) return <div className="flex justify-center py-12"><Spinner /></div>;
@@ -241,9 +239,21 @@ export default function ResourceDetail() {
               large
             />
           )}
-          {r.kind === 'pdf' && r.file_path && <PdfEmbed src={`${API_URL}/uploads/${r.file_path}`} />}
+          {r.kind === 'pdf' && r.file_path && (
+            <PdfReader
+              src={`${API_URL}/uploads/${r.file_path}`}
+              resourceId={rid}
+              initialProgress={r.my_progress || 0}
+              onProgress={setReadPct}
+            />
+          )}
           {r.kind === 'presentation' && r.preview_path && (
-            <PdfEmbed src={`${API_URL}/uploads/${r.preview_path}`} />
+            <PdfReader
+              src={`${API_URL}/uploads/${r.preview_path}`}
+              resourceId={rid}
+              initialProgress={r.my_progress || 0}
+              onProgress={setReadPct}
+            />
           )}
           {r.kind === 'presentation' && !r.preview_path && (
             <div className="flex items-start gap-3 rounded-xl border border-surface-container bg-surface-container-low p-4">
@@ -283,14 +293,17 @@ export default function ResourceDetail() {
             </a>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            {(r.my_progress ?? 0) >= 100 ? (
+            {readPct >= 100 ? (
               <span className="inline-flex items-center gap-1.5 text-sm text-tertiary">
                 <span className="material-symbols-outlined text-[18px]">check_circle</span> Consulté
               </span>
             ) : (
-              <Button variant="secondary" onClick={markRead}>
-                <span className="material-symbols-outlined text-[16px]">check_circle</span> Marquer comme lu
-              </Button>
+              <>
+                <Button variant="secondary" onClick={markRead}>
+                  <span className="material-symbols-outlined text-[16px]">check_circle</span> Marquer comme lu
+                </Button>
+                {readPct > 0 && <span className="text-xs text-outline">Lecture : {readPct} %</span>}
+              </>
             )}
             {r.is_mandatory && <span className="text-xs text-outline">Ressource du parcours obligatoire</span>}
           </div>
