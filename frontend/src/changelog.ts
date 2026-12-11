@@ -12,6 +12,15 @@ export type Release = { version: string; date: string; type: 'minor' | 'patch'; 
 
 export const VERSIONS: Release[] = [
   {
+    version: '1.5.0', date: '2026-12-11', type: 'minor', title: 'Indicateurs d\'engagement et lecture PDF suivie',
+    items: [
+      "Analyse : nouveaux indicateurs d'engagement — utilisateurs actifs sur 24 h / 7 j / 30 j, participation aux votes et répartition des interactions par module.",
+      "Suivi passif de la navigation : pages vues par rubrique, nombre de sessions et durée moyenne de session (aucune gêne pour l'utilisateur).",
+      "Base documentaire : lecteur PDF intégré (pdf.js) avec progression de lecture réelle (page atteinte / total), rendu fluide et bouton « Marquer comme lu » conservé.",
+      "Export Excel enrichi : indicateurs d'engagement et feuille « Navigation ».",
+    ],
+  },
+  {
     version: '1.4.0', date: '2026-12-08', type: 'minor', title: 'Vidéos, votes prolongeables et export des statistiques',
     items: [
       "Base documentaire : ajoutez des vidéos SharePoint/Stream avec une miniature ; elles s'ouvrent dans un nouvel onglet, sans lecteur intégré.",
