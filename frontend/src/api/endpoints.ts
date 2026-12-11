@@ -107,6 +107,21 @@ export const getDigestQuality = () => api.get<any[]>('/api/v1/analytics/digest-q
 export const exportAnalyticsWorkbook = (params?: Record<string, unknown>) =>
   api.get<Blob>('/api/v1/analytics/export', { params, responseType: 'blob' }).then((r) => r.data);
 
+// ── Télémétrie (indicateurs d'engagement) ──
+// Trace une visite de page, sans gêner la navigation : fetch keepalive + erreurs avalées.
+export function trackPageView(section: string) {
+  const token = localStorage.getItem('token');
+  if (!token) return;
+  try {
+    fetch(`${API_URL}/api/v1/activity/page-view`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ section }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch { /* silencieux */ }
+}
+
 // ── Compte ──
 export const setAvatar = (image: string) =>
   api.put<{ avatar_v: number }>('/api/v1/account/avatar', { image }).then((r) => r.data);

@@ -27,6 +27,8 @@ function TableStitch({ titles, rows }: { titles: string[]; rows: any[][] }) {
   );
 }
 
+const fmtDuration = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `${sec} s`);
+
 export default function Analytics() {
   const [kpis, setKpis] = useState<any>(null);
   const [stats, setStats] = useState<any>(null);
@@ -207,6 +209,61 @@ export default function Analytics() {
               </div>
             </div>
           </div>
+
+          {/* Engagement (indicateurs cumulés) */}
+          <SectionCard className="p-6">
+            <h2 className="font-headline text-headline-sm text-primary flex items-center gap-2 mb-4">
+              <span className="material-symbols-outlined text-secondary text-[20px]">bar_chart</span>
+              Engagement
+            </h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: 'Actifs 24 h (DAU)', value: kpis?.dau ?? 0 },
+                { label: 'Actifs 7 j (WAU)', value: kpis?.wau ?? 0 },
+                { label: 'Actifs 30 j (MAU)', value: kpis?.mau ?? 0 },
+                { label: 'Votants', value: `${kpis?.vote_participants ?? 0} · ${kpis?.vote_participation_rate ?? 0}%` },
+              ].map((s) => (
+                <div key={s.label} className="bg-surface-container-low rounded-xl p-4">
+                  <div className="font-headline text-headline-lg text-primary font-bold">{s.value}</div>
+                  <div className="font-headline text-label-sm text-on-surface-variant mt-1">{s.label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 font-body text-body-sm text-on-surface-variant">
+              <span>Mur : {kpis?.wall_posts ?? 0} messages · {kpis?.wall_comments ?? 0} commentaires · {kpis?.wall_reactions ?? 0} réactions</span>
+              <span>Likes : {kpis?.comment_likes ?? 0}</span>
+              <span>Notes : {kpis?.resource_ratings ?? 0}</span>
+              <span>Votes émis : {kpis?.vote_responses ?? 0} · propositions libres : {kpis?.vote_options ?? 0}</span>
+              <span>Participations : {kpis?.experiment_participants ?? 0} · amendements : {kpis?.risk_amendments ?? 0}</span>
+            </div>
+          </SectionCard>
+
+          {/* Navigation & sessions */}
+          <SectionCard className="p-6">
+            <h2 className="font-headline text-headline-sm text-primary flex items-center gap-2 mb-4">
+              <span className="material-symbols-outlined text-secondary text-[20px]">route</span>
+              Navigation &amp; sessions
+            </h2>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              {[
+                { label: 'Pages vues', value: kpis?.page_views_total ?? 0 },
+                { label: 'Sessions', value: kpis?.sessions ?? 0 },
+                { label: 'Durée moyenne de session', value: fmtDuration(kpis?.avg_session_duration_sec ?? 0) },
+              ].map((s) => (
+                <div key={s.label} className="bg-surface-container-low rounded-xl p-4">
+                  <div className="font-headline text-headline-lg text-primary font-bold">{s.value}</div>
+                  <div className="font-headline text-label-sm text-on-surface-variant mt-1">{s.label}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {(kpis?.page_views || []).map((p: any) => (
+                <span key={p.section} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-headline text-label-sm">
+                  {p.section} <span className="text-primary font-bold">{p.views}</span>
+                </span>
+              ))}
+            </div>
+          </SectionCard>
 
           {/* Filtres période */}
           <SectionCard className="p-4 flex flex-wrap items-end gap-3">

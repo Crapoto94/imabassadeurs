@@ -1,6 +1,7 @@
 const { db, SCHEMA } = require('../../pg_db');
 const mapping = require('../mapping/mapping.service');
 const ExcelJS = require('exceljs');
+const activity = require('../activity/activity.service');
 
 function periodClause(alias, from, to, params) {
   const clauses = [];
@@ -60,7 +61,20 @@ async function kpis() {
       (SELECT count(*)::int FROM ${SCHEMA}.experiments) AS experiments,
       (SELECT count(*)::int FROM ${SCHEMA}.vote_sessions) AS vote_sessions,
       (SELECT count(*)::int FROM ${SCHEMA}.audit_log WHERE action='login') AS connections,
-      (SELECT count(*)::int FROM ${SCHEMA}.resource_progress WHERE progress_pct >= 100) AS resources_consulted`);
+      (SELECT count(*)::int FROM ${SCHEMA}.resource_progress WHERE progress_pct >= 100) AS resources_consulted,
+      (SELECT count(DISTINCT id)::int FROM ${SCHEMA}.users WHERE last_login_at >= now() - interval '1 day') AS dau,
+      (SELECT count(DISTINCT id)::int FROM ${SCHEMA}.users WHERE last_login_at >= now() - interval '7 days') AS wau,
+      (SELECT count(DISTINCT id)::int FROM ${SCHEMA}.users WHERE last_login_at >= now() - interval '30 days') AS mau,
+      (SELECT count(DISTINCT user_id)::int FROM ${SCHEMA}.vote_responses) AS vote_participants,
+      (SELECT count(*)::int FROM ${SCHEMA}.wall_posts WHERE deleted_at IS NULL) AS wall_posts,
+      (SELECT count(*)::int FROM ${SCHEMA}.wall_comments WHERE deleted_at IS NULL) AS wall_comments,
+      (SELECT count(*)::int FROM ${SCHEMA}.wall_reactions) AS wall_reactions,
+      (SELECT count(*)::int FROM ${SCHEMA}.comment_likes) AS comment_likes,
+      (SELECT count(*)::int FROM ${SCHEMA}.resource_ratings) AS resource_ratings,
+      (SELECT count(*)::int FROM ${SCHEMA}.vote_responses) AS vote_responses,
+      (SELECT count(*)::int FROM ${SCHEMA}.vote_options) AS vote_options,
+      (SELECT count(*)::int FROM ${SCHEMA}.experiment_participants) AS experiment_participants,
+      (SELECT count(*)::int FROM ${SCHEMA}.risk_amendments) AS risk_amendments`);
   const active = await db.get(`
     SELECT count(DISTINCT uid)::int AS n FROM (
       SELECT proposed_by AS uid FROM ${SCHEMA}.resources
@@ -77,12 +91,20 @@ async function kpis() {
   const topRisks = await db.all(`
     SELECT id, title, importance, probability FROM ${SCHEMA}.risks
      ORDER BY (importance*probability) DESC LIMIT 5`);
+  const nav = await activity.pageViews();
+  const sess = await activity.sessionMetrics();
   return {
     ...totals,
     users_active: active.n,
     participation_rate: totals.users_total ? Math.round((active.n / totals.users_total) * 100) : 0,
+    vote_participation_rate: totals.users_total ? Math.round((totals.vote_participants / totals.users_total) * 100) : 0,
     top_resources: topResources,
     top_risks: topRisks,
+    page_views_total: nav.reduce((s, x) => s + x.views, 0),
+    page_views: nav,
+    sessions: sess.sessions,
+    session_active_users: sess.active_users,
+    avg_session_duration_sec: sess.avg_duration_sec,
   };
 }
 
@@ -114,13 +136,30 @@ async function exportWorkbook(query) {
     ['Comptes', kpi.users_total],
     ['Agents actifs', kpi.users_active],
     ['Taux de participation (%)', kpi.participation_rate],
+    ['Actifs 24 h (DAU)', kpi.dau],
+    ['Actifs 7 j (WAU)', kpi.wau],
+    ['Actifs 30 j (MAU)', kpi.mau],
     ['Connexions (total)', kpi.connections],
     ['Ressources consultées', kpi.resources_consulted],
+    ['Votants (au moins un vote)', kpi.vote_participants],
+    ['Taux de participation aux votes (%)', kpi.vote_participation_rate],
     ['Ressources publiées', kpi.resources],
     ['Commentaires', kpi.comments],
+    ['Likes de commentaires', kpi.comment_likes],
+    ['Notes de ressources', kpi.resource_ratings],
     ['Risques', kpi.risks],
+    ['Amendements de risques', kpi.risk_amendments],
     ['Expérimentations', kpi.experiments],
+    ['Participations à des expérimentations', kpi.experiment_participants],
     ['Scrutins', kpi.vote_sessions],
+    ['Votes émis', kpi.vote_responses],
+    ['Propositions libres', kpi.vote_options],
+    ['Messages du Mur', kpi.wall_posts],
+    ['Commentaires du Mur', kpi.wall_comments],
+    ['Réactions du Mur', kpi.wall_reactions],
+    ['Pages vues (total)', kpi.page_views_total],
+    ['Sessions', kpi.sessions],
+    ['Durée moyenne de session (s)', kpi.avg_session_duration_sec],
   ].forEach((r) => s1.addRow(r));
   s1.getColumn(2).alignment = { horizontal: 'right' };
 
@@ -146,6 +185,14 @@ async function exportWorkbook(query) {
     { header: 'Réponses', key: 'replies', width: 10 },
   ];
   inter.forEach((r) => s3.addRow({ from: r.from, to: r.to, replies: r.replies }));
+
+  const s4 = wb.addWorksheet('Navigation');
+  s4.columns = [
+    { header: 'Rubrique', key: 'section', width: 24 },
+    { header: 'Pages vues', key: 'views', width: 14 },
+    { header: 'Visiteurs', key: 'visitors', width: 12 },
+  ];
+  kpi.page_views.forEach((r) => s4.addRow({ section: r.section, views: r.views, visitors: r.visitors }));
 
   return wb.xlsx.writeBuffer();
 }

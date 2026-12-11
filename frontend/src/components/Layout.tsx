@@ -7,6 +7,7 @@ import InstallPrompt, { IosHelp, useInstallAction } from './InstallPrompt';
 import { useGamification } from '../hooks/useGamification';
 import { useBadges } from '../hooks/useBadges';
 import type { BadgeCounts } from '../api/endpoints';
+import { trackPageView } from '../api/endpoints';
 import Announcements from './Announcements';
 import WhatsNew from './WhatsNew';
 import { VERSION } from '../changelog';
@@ -65,6 +66,12 @@ export default function Layout() {
   }, [summary?.points]);
 
   useEffect(() => { setMenuOpen(false); setNavOpen(false); }, [location.pathname]);
+  // Télémétrie légère : trace la rubrique visitée (aucun impact sur la navigation).
+  useEffect(() => {
+    if (!user) return;
+    const seg = location.pathname.split('/')[1];
+    trackPageView(seg || 'home');
+  }, [location.pathname, user]);
   // Bloque le défilement de la page derrière le menu mobile ouvert.
   useEffect(() => {
     document.body.style.overflow = navOpen ? 'hidden' : '';
