@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { db, SCHEMA } = require('../pg_db');
 const apm = require('./apm');
 const ia = require('./ia');
+const { renderRichText } = require('../utils/richText');
 
 const CATEGORIES = ['app', 'comment_replies', 'resources', 'risks', 'my_experiments', 'other_experiments'];
 
@@ -17,6 +18,16 @@ async function getFooter() {
     footer3: s?.footer_line3 || '',
     footerColor: s?.footer_color || '#0055A4',
   };
+}
+
+// URL publique de base de l'application (liens des e-mails), sans slash final.
+// Utilise APP_URL ; à défaut, la première origine http(s) de CORS_ORIGIN.
+function appBaseUrl() {
+  const clean = (v) => String(v || '').trim().replace(/\/+$/, '');
+  const app = clean(process.env.APP_URL);
+  if (/^https?:\/\//i.test(app)) return app;
+  const cors = String(process.env.CORS_ORIGIN || '').split(',').map(clean).find((s) => /^https?:\/\//i.test(s));
+  return cors || '';
 }
 
 // Enregistre un événement de notification pour un ou plusieurs destinataires.
@@ -130,7 +141,7 @@ async function sendDigests(period) {
      GROUP BY e.user_id, u.email, u.display_name, u.ad_username
   `, [period]);
   const footer = await getFooter();
-  const appUrl = process.env.APP_URL || '';
+  const appUrl = appBaseUrl();
   let sent = 0;
   for (const row of rows) {
     if (!row.email) continue;
@@ -204,7 +215,7 @@ async function collectToday(user) {
 
 function todayHtml(user, data) {
   const prenom = (user.display_name || user.ad_username || '').split(' ')[0];
-  const appUrl = process.env.APP_URL || '';
+  const appUrl = appBaseUrl();
   const section = (title, items) => (items.length
     ? `<h3>${title}</h3><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`
     : '');
@@ -259,7 +270,7 @@ async function sendScheduledWallPosts() {
       JOIN ${SCHEMA}.user_roles r ON r.user_id = u.id
      WHERE r.role = 'iambassadeur'`);
   const footer = await getFooter();
-  const appUrl = process.env.APP_URL || '';
+  const appUrl = appBaseUrl();
   let sent = 0;
   for (const post of posts) {
     const author = post.author_name || 'Un IAnimateur';
@@ -270,9 +281,10 @@ async function sendScheduledWallPosts() {
         await sendMail({
           userId: r.id, to: r.email, kind: 'instant',
           subject: 'IAmbassadeurs — nouveau message sur le Mur de l’IA',
-          content: `<p>Bonjour ${esc(prenom)},</p><p>${esc(plain(post.body))}</p>` +
-            `<p>Publié par ${esc(author)}.</p>` +
-            (appUrl ? `<p><a href="${esc(appUrl)}/mur">Ouvrir le Mur de l’IA</a></p>` : ''),
+          content: `<p style="margin:0 0 14px;">Bonjour ${esc(prenom)},</p>` +
+            renderRichText(post.body) +
+            `<p style="margin:0 0 14px;">Publié par ${esc(author)}.</p>` +
+            `<p style="margin:0;"><a href="${esc(appUrl ? `${appUrl}/mur` : '/mur')}" style="color:#0055A4;text-decoration:underline;font-weight:600;">Ouvrir le Mur de l’IA</a></p>`,
           footer,
         });
         sent++;
@@ -299,5 +311,5 @@ async function rateDigest(token, note) {
 
 module.exports = {
   CATEGORIES, notifier, destinatairesCategorie, getPreferences,
-  sendInstant, sendDigests, sendScheduledWallPosts, sendTest, rateDigest, getFooter,
+  sendInstant, sendDigests, sendScheduledWallPosts, sendTest, rateDigest, getFooter, appBaseUrl,
 };

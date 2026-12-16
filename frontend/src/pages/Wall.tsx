@@ -6,7 +6,8 @@ import {
 import { errMsg } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { Avatar, EditedAt, GhostButton, Modal, PageHeader, PrimaryButton, SectionCard, StitchAlert, StitchEmpty, StitchSpinner, inputCls, timeAgo, useToast } from '../components/stitch';
-import { MentionField, MentionText, decodeMentions, encodeMentions, plainMentions } from '../components/Mentions';
+import { MentionField, decodeMentions, encodeMentions } from '../components/Mentions';
+import RichText, { plainPreview } from '../components/RichText';
 import type { Mention } from '../components/Mentions';
 import type { ScheduledWallPost, WallComment, WallPost } from '../types';
 
@@ -63,6 +64,42 @@ function Composer({ initial = '', submitLabel = 'Publier', placeholder = "Exprim
     requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(start + emoji.length, start + emoji.length); });
   };
 
+  // Mise en forme Markdown légère autour de la sélection (ou au curseur).
+  const wrap = (marker: string) => {
+    const el = area.current;
+    if (!el) return;
+    const start = el.selectionStart ?? text.length;
+    const end = el.selectionEnd ?? text.length;
+    const sel = text.slice(start, end);
+    const next = text.slice(0, start) + marker + sel + marker + text.slice(end);
+    setText(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const from = start + marker.length;
+      el.setSelectionRange(from, from + sel.length);
+    });
+  };
+
+  const toggleBullet = () => {
+    const el = area.current;
+    if (!el) return;
+    const start = el.selectionStart ?? text.length;
+    const end = el.selectionEnd ?? text.length;
+    const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+    const rawEnd = text.indexOf('\n', end);
+    const lineEnd = rawEnd === -1 ? text.length : rawEnd;
+    const lines = text.slice(lineStart, lineEnd).split('\n');
+    const nonEmpty = lines.filter((l) => l.trim());
+    const allBullet = nonEmpty.length > 0 && nonEmpty.every((l) => /^\s*[-*•]\s+/.test(l));
+    const nextLines = lines.map((l) => {
+      if (!l.trim()) return l;
+      if (allBullet) return l.replace(/^(\s*)[-*•]\s+/, '$1');
+      return /^\s*[-*•]\s+/.test(l) ? l : `- ${l}`;
+    });
+    setText(text.slice(0, lineStart) + nextLines.join('\n') + text.slice(lineEnd));
+    requestAnimationFrame(() => el.focus());
+  };
+
   const submit = async () => {
     const value = withSmileys(text).trim();
     if (!value || busy) return;
@@ -83,6 +120,26 @@ function Composer({ initial = '', submitLabel = 'Publier', placeholder = "Exprim
       <div className="relative flex flex-wrap items-center gap-2">
         <GhostButton icon="add_reaction" onClick={() => setPicker((v) => !v)}>Smiley</GhostButton>
         {picker && <div className="absolute left-0 bottom-full mb-2 z-20 w-[19rem]"><EmojiGrid onPick={insert} /></div>}
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button" title="Gras (**texte**)" aria-label="Gras" onMouseDown={(e) => e.preventDefault()} onClick={() => wrap('**')}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container"
+          >
+            <span className="material-symbols-outlined text-[20px]">format_bold</span>
+          </button>
+          <button
+            type="button" title="Italique (*texte*)" aria-label="Italique" onMouseDown={(e) => e.preventDefault()} onClick={() => wrap('*')}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container"
+          >
+            <span className="material-symbols-outlined text-[20px]">format_italic</span>
+          </button>
+          <button
+            type="button" title="Liste à puces (- élément)" aria-label="Liste à puces" onMouseDown={(e) => e.preventDefault()} onClick={toggleBullet}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container"
+          >
+            <span className="material-symbols-outlined text-[20px]">format_list_bulleted</span>
+          </button>
+        </div>
         <span className="font-body text-body-sm text-outline">{text.length} / {MAX} · Ctrl+Entrée pour envoyer</span>
         <div className="ml-auto flex gap-2">
           {onCancel && <GhostButton onClick={onCancel}>Annuler</GhostButton>}
@@ -119,7 +176,7 @@ function Comment({ comment, meId, canModerate, onChange, onError }: {
         ) : (
           <div className="rounded-2xl bg-surface-container-low px-3 py-1.5">
             <span className="font-headline text-label-sm text-on-surface">{comment.author_name || 'Ancien membre'}</span>
-            <p className="font-body text-body-sm text-on-surface whitespace-pre-wrap break-words"><MentionText text={comment.body} /></p>
+            <RichText text={comment.body} className="font-body text-body-sm text-on-surface break-words space-y-1" />
           </div>
         )}
         {!editing && (
@@ -197,7 +254,7 @@ function Post({ post, quickReactions, meId, canModerate, onChange, onRemoved, on
               />
             </div>
           ) : (
-            <p className="mt-1.5 font-body text-body-md text-on-surface whitespace-pre-wrap break-words"><MentionText text={post.body} /></p>
+            <RichText text={post.body} className="mt-1.5 font-body text-body-md text-on-surface break-words space-y-1" />
           )}
 
           {/* Réactions + actions */}
@@ -383,7 +440,7 @@ export default function Wall() {
             {scheduled.map((s) => (
               <li key={s.id} className="flex items-start justify-between gap-3 rounded-xl bg-surface-container-low px-3 py-2">
                 <div className="min-w-0">
-                  <p className="font-body text-body-sm text-on-surface line-clamp-2">{plainMentions(s.body)}</p>
+                  <p className="font-body text-body-sm text-on-surface line-clamp-2">{plainPreview(s.body)}</p>
                   <p className="font-body text-body-xs text-outline">Le {fmtDate(s.scheduled_at)}</p>
                 </div>
                 <GhostButton icon="delete" onClick={() => cancelScheduled(s.id)} disabled={scheduleBusy} className="shrink-0">Annuler</GhostButton>
@@ -424,7 +481,7 @@ export default function Wall() {
           <div className="space-y-3">
             <div className="rounded-xl bg-surface-container-low px-3 py-2">
               <span className="font-headline text-label-sm text-secondary">{commentTarget.author_name || 'Un membre'}</span>
-              <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">{plainMentions(commentTarget.body)}</p>
+              <p className="font-body text-body-sm text-on-surface-variant line-clamp-3">{plainPreview(commentTarget.body)}</p>
             </div>
             <Composer
               autoFocus rows={2} submitLabel="Commenter" placeholder="Votre commentaire…"
