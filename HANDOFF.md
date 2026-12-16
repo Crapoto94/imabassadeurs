@@ -5,16 +5,17 @@ Complément durable : `AGENTS.md` (conventions/commandes). Ce fichier décrit **
 fait, les décisions et ce qui reste**.
 
 - **Dépôt** : `origin` → https://github.com/Crapoto94/imabassadeurs (branche `main`).
-- **Dernier commit** : `chore(release): publier la version 1.6.0` (voir `git log`).
+- **Dernier commit** : `chore(release): publier la version 1.6.1` (voir `git log`).
 - **Statut** : services locaux actifs (backend `5310`, frontend `5311`), PostgreSQL `5432`.
-  **Version applicative** : `1.6.0` (journal `frontend/src/changelog.ts`, alignée sur les
+  **Version applicative** : `1.6.1` (journal `frontend/src/changelog.ts`, alignée sur les
   deux `package.json` et Swagger).
 
 ## Historique récent
 
 | Commit | Contenu |
 |---|---|
-| `feat(wall)` | Mur réservé aux agents ayant un rôle ; **messages programmés** sur le Mur (IAnimateur/Admin) : apparition à date donnée + e-mail à tous les IAmbassadeurs, hors préférences de notification (migration `022`) |
+| `feat(wall)` (1.6.1) | E-mail des messages programmés **enrichi** (gras, italique, listes, citations, liens, sauts de ligne, paragraphes ; HTML échappé) + lien « Ouvrir le Mur de l'IA » vers `<base>/mur` (`appBaseUrl()` : `APP_URL`, repli `CORS_ORIGIN`) ; rendu identique sur le Mur + boutons Gras/Italique/Liste à puces dans le composeur |
+| `feat(wall)` (1.6.0) | Mur réservé aux agents ayant un rôle ; **messages programmés** sur le Mur (IAnimateur/Admin) : apparition à date donnée + e-mail à tous les IAmbassadeurs, hors préférences de notification (migration `022`) |
 | `eabe239` | Publication de la version `1.5.0` |
 | `011f9e8` | Lecteur PDF pdf.js avec progression de lecture réelle |
 | `39c024a` | Indicateurs d'engagement (DAU/WAU/MAU, votes, modules) + pages vues/sessions (migration `021`) |
@@ -86,6 +87,13 @@ fait, les décisions et ce qui reste**.
   l'échéance). À l'échéance, le message apparaît et un e-mail est envoyé à **tous les
   IAmbassadeurs (rôle `iambassadeur`), indépendamment de leurs préférences** —
   `notifications.sendScheduledWallPosts` (job `*/5 * * * *`).
+  **Mise en forme (Markdown léger)** : `**gras**`, `*italique*`, `` `code` ``,
+  `[lien](https://…)`, URL nues, listes `-`/`*`/`•` et numérotées, citations `>`,
+  retours à la ligne et paragraphes ; mentions `@[Nom](id)` en pastilles. Rendu côté
+  backend par `backend/utils/richText.js` (e-mails) et côté frontend par
+  `frontend/src/components/RichText.tsx` (Mur : messages et commentaires) ; boutons
+  Gras / Italique / Liste à puces dans le composeur. Tout le texte est échappé.
+  Le lien de l'e-mail pointe vers la page du Mur (`/mur`) via `appBaseUrl()`.
 - **Mon compte** : édition du profil, avatar/bio, préférences de notifications et envoi
   d'un **e-mail de test** reprenant les nouveautés du jour.
 - **Contributions** :
@@ -259,9 +267,9 @@ fait, les décisions et ce qui reste**.
   + formulaires frontend (bloc « Compléments »).
 - **Migrations** : `backend/migrations/001…022`.
 - **Mur & e-mails** : `backend/modules/wall/*`, `backend/services/notifications.js`
-  (`mail_log`, `sendScheduledWallPosts`), `backend/services/scheduler.js`,
-  `backend/modules/admin/admin.service.js` (`listMailLog`), frontend
-  `frontend/src/pages/{Wall,Account,Admin}.tsx`.
+  (`mail_log`, `sendScheduledWallPosts`, `appBaseUrl`), `backend/utils/richText.js`,
+  `backend/services/scheduler.js`, `backend/modules/admin/admin.service.js` (`listMailLog`),
+  frontend `frontend/src/pages/{Wall,Account,Admin}.tsx`, `frontend/src/components/RichText.tsx`.
 - **DMZ** : `docker-compose.dmz.yml`, `dmz/Dockerfile`, `dmz/nginx.conf.template`.
 - **Types/API** : `frontend/src/types.ts`, `frontend/src/api/endpoints.ts`.
 - **Design system** : `frontend/src/components/stitch.tsx`, tokens `frontend/tailwind.config.js`,

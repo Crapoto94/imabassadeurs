@@ -12,6 +12,13 @@ export type Release = { version: string; date: string; type: 'minor' | 'patch'; 
 
 export const VERSIONS: Release[] = [
   {
+    version: '1.6.1', date: '2026-12-16', type: 'patch', title: 'Mise en forme des messages programmés et lien vers le Mur',
+    items: [
+      "L'e-mail des messages programmés reprend la mise en forme du message : gras, italique, listes à puces ou numérotées, citations, liens, retours à la ligne et paragraphes.",
+      "Le lien « Ouvrir le Mur de l'IA » pointe vers la page du Mur (/mur) ; les composeurs du Mur proposent les boutons Gras, Italique et Liste à puces.",
+    ],
+  },
+  {
     version: '1.6.0', date: '2026-12-16', type: 'minor', title: 'Messages programmés sur le Mur et accès réservé',
     items: [
       "Le Mur de l'IA est désormais réservé aux agents ayant un rôle (IAmbassadeur, IA.Éclaireur, IAnimateur, Admin), comme les fils de commentaires.",
