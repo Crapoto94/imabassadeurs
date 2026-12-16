@@ -24,7 +24,7 @@ async function fetchPosts(user, where, args, limit = 1) {
        LEFT JOIN ${SCHEMA}.users u ON u.id = p.author_id
        LEFT JOIN ${SCHEMA}.wall_posts q ON q.id = p.quote_id
        LEFT JOIN ${SCHEMA}.users qu ON qu.id = q.author_id
-      WHERE p.deleted_at IS NULL ${where}
+      WHERE p.deleted_at IS NULL AND (p.scheduled_at IS NULL OR p.scheduled_at <= now()) ${where}
       ORDER BY p.id DESC
       LIMIT ${Number(limit)}`,
     args
@@ -94,6 +94,13 @@ async function list(user, { before, limit }) {
 }
 
 async function create(user, body) {
+  // Programmation d'un message : réservée aux IAnimateurs/Admins, date future obligatoire.
+  const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
+  if (body.scheduled_at) {
+    if (!canModerate(user)) throw new ApiError(403, 'La programmation de messages est réservée aux IAnimateurs');
+    if (Number.isNaN(scheduledAt.getTime())) throw new ApiError(400, 'Date de programmation invalide');
+    if (scheduledAt.getTime() <= Date.now()) throw new ApiError(400, 'La date de programmation doit être dans le futur');
+  }
   const m = await mentions.normalize(user, clean(body.body));
   const text = m.body;
   if (!text) throw new ApiError(400, 'Message vide');
@@ -104,9 +111,15 @@ async function create(user, body) {
     if (!quote) throw new ApiError(400, 'Le message cité n’existe plus');
   }
   const row = await db.get(
-    `INSERT INTO ${SCHEMA}.wall_posts (author_id, body, quote_id) VALUES ($1,$2,$3) RETURNING id`,
-    [user.id, text, quote?.id || null]
+    `INSERT INTO ${SCHEMA}.wall_posts (author_id, body, quote_id, scheduled_at)
+     VALUES ($1,$2,$3,$4) RETURNING id`,
+    [user.id, text, quote?.id || null, scheduledAt ? scheduledAt.toISOString() : null]
   );
+  // Message programmé : aucune notification avant son apparition (l'e-mail de masse
+  // part à l'échéance vers tous les IAmbassadeurs — voir notifications.sendScheduledWallPosts).
+  if (scheduledAt) {
+    return { id: row.id, body: text, scheduled_at: scheduledAt.toISOString(), scheduled: true };
+  }
   if (quote?.author_id && quote.author_id !== user.id) {
     await notifications.notifier([quote.author_id], 'comment_replies', 'wall', row.id,
       `${user.display_name} a cité votre message sur le Mur de l'IA.`).catch(() => {});
@@ -226,4 +239,16 @@ async function toggleReaction(user, id, emoji) {
   return (await fetchPosts(user, 'AND p.id = $1', [id]))[0];
 }
 
-module.exports = { list, create, update, remove, toggleReaction, createComment, updateComment, removeComment };
+// Messages programmés à venir (réservé IAnimateur/Admin) : permet d'annuler avant l'échéance.
+async function listScheduled() {
+  const rows = await db.all(
+    `SELECT p.id, p.body, p.scheduled_at, u.display_name AS author_name
+       FROM ${SCHEMA}.wall_posts p
+       LEFT JOIN ${SCHEMA}.users u ON u.id = p.author_id
+      WHERE p.deleted_at IS NULL AND p.scheduled_at IS NOT NULL AND p.scheduled_at > now()
+      ORDER BY p.scheduled_at ASC`
+  );
+  return rows;
+}
+
+module.exports = { list, create, update, remove, listScheduled, toggleReaction, createComment, updateComment, removeComment };

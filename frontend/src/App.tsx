@@ -38,7 +38,7 @@ export default function App() {
         <Route path="/cartographie" element={<ProtectedRoute roles={['ianimateur']}><Mapping /></ProtectedRoute>} />
         <Route path="/analyse" element={<ProtectedRoute roles={['ianimateur']}><Analytics /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Admin /></ProtectedRoute>} />
-        <Route path="/mur" element={<Wall />} />
+        <Route path="/mur" element={<ProtectedRoute roles={['iambassadeur', 'iaeclaireur', 'ianimateur']}><Wall /></ProtectedRoute>} />
         <Route path="/iambassadeurs" element={<Ambassadors />} />
         <Route path="/compte" element={<Account />} />
       </Route>

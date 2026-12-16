@@ -312,3 +312,9 @@ export interface WallPost {
   comment_count: number;
   comments: WallComment[];
 }
+export interface ScheduledWallPost {
+  id: number;
+  body: string;
+  scheduled_at: string;
+  author_name: string | null;
+}

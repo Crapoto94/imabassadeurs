@@ -1,5 +1,5 @@
 import { api, API_URL } from './client';
-import type { AiResult, Ambassador, Announcement, AnnouncementAdmin, AnnouncementKind, BacklogItem, BacklogStatus, BacklogType, Comment, Experiment, GamificationSummary, GraphData, Principle, Resource, Risk, Theme, User, VoteSession, WallPost } from '../types';
+import type { AiResult, Ambassador, Announcement, AnnouncementAdmin, AnnouncementKind, BacklogItem, BacklogStatus, BacklogType, Comment, Experiment, GamificationSummary, GraphData, Principle, Resource, Risk, ScheduledWallPost, Theme, User, VoteSession, WallPost } from '../types';
 
 // ── Auth ──
 export const getMe = () => api.get<{ user: User }>('/api/v1/auth/me').then((r) => r.data.user);
@@ -212,6 +212,12 @@ export const updateWallPost = (id: number, body: string) => api.put<WallPost>(`/
 export const deleteWallPost = (id: number) => api.delete(`/api/v1/wall/${id}`).then((r) => r.data);
 export const reactWallPost = (id: number, emoji: string) =>
   api.post<WallPost>(`/api/v1/wall/${id}/reactions`, { emoji }).then((r) => r.data);
+
+// Programmation d'un message (réservé IAnimateur/Admin) : visible et notifié à la date choisie.
+export const createScheduledWallPost = (body: string, scheduledAt: string) =>
+  api.post<{ id: number; body: string; scheduled_at: string; scheduled: boolean }>('/api/v1/wall/scheduled', { body, scheduled_at: scheduledAt }).then((r) => r.data);
+export const getScheduledWallPosts = () =>
+  api.get<{ items: ScheduledWallPost[] }>('/api/v1/wall/scheduled').then((r) => r.data);
 
 // Commentaires rattachés à un message : renvoient le message à jour.
 export const createWallComment = (postId: number, body: string) =>

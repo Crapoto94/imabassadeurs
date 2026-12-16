@@ -27,7 +27,9 @@ async function get(user) {
   const visits = await db.all(`SELECT section, seen_at FROM ${SCHEMA}.user_section_visits WHERE user_id = $1`, [user.id]);
   const seen = Object.fromEntries(visits.map((v) => [v.section, v.seen_at]));
   const out = {};
-  await Promise.all(SECTIONS.map(async (s) => {
+  // Le Mur est réservé aux agents ayant un rôle : inutile d'en compter les nouveautés pour un Lecteur.
+  const canInteract = user.roles.some((r) => ['admin', 'iambassadeur', 'iaeclaireur', 'ianimateur'].includes(r));
+  await Promise.all(SECTIONS.filter((s) => s !== 'mur' || canInteract).map(async (s) => {
     out[s] = (await db.get(COUNTS[s], [user.id, seen[s]])).n;
   }));
   // Admin : demandes du backlog en attente d'examen (pas liées à une visite).

@@ -241,6 +241,50 @@ async function sendTest(user) {
   };
 }
 
+// ── Messages du Mur programmés arrivés à échéance ──
+// Envoie un e-mail à tous les IAmbassadeurs (rôle iambassadeur), indépendamment de
+// leurs préférences de notification, puis marque le message comme notifié.
+async function sendScheduledWallPosts() {
+  const posts = await db.all(`
+    SELECT p.id, p.body, u.display_name AS author_name
+      FROM ${SCHEMA}.wall_posts p
+      LEFT JOIN ${SCHEMA}.users u ON u.id = p.author_id
+     WHERE p.scheduled_at IS NOT NULL AND p.scheduled_at <= now()
+       AND p.notified_at IS NULL AND p.deleted_at IS NULL
+     ORDER BY p.id`);
+  if (!posts.length) return 0;
+  const recipients = await db.all(`
+    SELECT DISTINCT u.id, u.email, u.display_name
+      FROM ${SCHEMA}.users u
+      JOIN ${SCHEMA}.user_roles r ON r.user_id = u.id
+     WHERE r.role = 'iambassadeur'`);
+  const footer = await getFooter();
+  const appUrl = process.env.APP_URL || '';
+  let sent = 0;
+  for (const post of posts) {
+    const author = post.author_name || 'Un IAnimateur';
+    for (const r of recipients) {
+      if (!r.email) continue;
+      const prenom = (r.display_name || '').split(' ')[0];
+      try {
+        await sendMail({
+          userId: r.id, to: r.email, kind: 'instant',
+          subject: 'IAmbassadeurs — nouveau message sur le Mur de l’IA',
+          content: `<p>Bonjour ${esc(prenom)},</p><p>${esc(plain(post.body))}</p>` +
+            `<p>Publié par ${esc(author)}.</p>` +
+            (appUrl ? `<p><a href="${esc(appUrl)}/mur">Ouvrir le Mur de l’IA</a></p>` : ''),
+          footer,
+        });
+        sent++;
+      } catch (err) {
+        console.error('[NOTIF] envoi du message programmé échoué :', err.message);
+      }
+    }
+    await db.run(`UPDATE ${SCHEMA}.wall_posts SET notified_at = now() WHERE id = $1`, [post.id]);
+  }
+  return sent;
+}
+
 async function rateDigest(token, note) {
   const n = parseInt(note, 10);
   if (!(n >= 1 && n <= 5)) throw new Error('Note invalide');
@@ -255,5 +299,5 @@ async function rateDigest(token, note) {
 
 module.exports = {
   CATEGORIES, notifier, destinatairesCategorie, getPreferences,
-  sendInstant, sendDigests, sendTest, rateDigest, getFooter,
+  sendInstant, sendDigests, sendScheduledWallPosts, sendTest, rateDigest, getFooter,
 };

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  createWallComment, createWallPost, deleteWallComment, deleteWallPost, getWall,
-  reactWallPost, updateWallComment, updateWallPost,
+  createWallComment, createWallPost, createScheduledWallPost, deleteWallComment, deleteWallPost, getWall,
+  getScheduledWallPosts, reactWallPost, updateWallComment, updateWallPost,
 } from '../api/endpoints';
 import { errMsg } from '../api/client';
 import { useAuth } from '../hooks/useAuth';
 import { Avatar, EditedAt, GhostButton, Modal, PageHeader, PrimaryButton, SectionCard, StitchAlert, StitchEmpty, StitchSpinner, inputCls, timeAgo, useToast } from '../components/stitch';
 import { MentionField, MentionText, decodeMentions, encodeMentions, plainMentions } from '../components/Mentions';
 import type { Mention } from '../components/Mentions';
-import type { WallComment, WallPost } from '../types';
+import type { ScheduledWallPost, WallComment, WallPost } from '../types';
 
 const MAX = 2000;
 const REFRESH_MS = 30_000;
@@ -258,7 +258,7 @@ function Post({ post, quickReactions, meId, canModerate, onChange, onRemoved, on
   );
 }
 
-// Le Mur de l'IA : fil d'échange libre, commentaires imbriqués sous chaque message.
+// Le Mur de l'IA : fil d'échange réservé aux agents avec un rôle, commentaires imbriqués sous chaque message.
 export default function Wall() {
   const { user, isIanimateur } = useAuth();
   const { show, Toast } = useToast();
@@ -269,6 +269,11 @@ export default function Wall() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [commentTarget, setCommentTarget] = useState<WallPost | null>(null);
+  // Programmation d'un message (réservé IAnimateur/Admin).
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [scheduled, setScheduled] = useState<ScheduledWallPost[]>([]);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
 
   // Charge la première page ; au rafraîchissement, fusionne sans perdre les pages déjà dépliées.
   const refresh = useCallback(async () => {
@@ -319,6 +324,33 @@ export default function Wall() {
     show('Commentaire publié');
   };
 
+  // Messages programmés : chargement (IAnimateur/Admin uniquement).
+  const loadScheduled = useCallback(async () => {
+    if (!isIanimateur) return;
+    try { setScheduled((await getScheduledWallPosts()).items); } catch { /* non bloquant */ }
+  }, [isIanimateur]);
+  useEffect(() => { loadScheduled(); }, [loadScheduled]);
+
+  const schedule = async (text: string) => {
+    if (!scheduledAt) throw new Error('Choisissez une date de programmation');
+    const iso = new Date(scheduledAt).toISOString();
+    const p = await createScheduledWallPost(text, iso);
+    setScheduleOpen(false); setScheduledAt('');
+    show(`Message programmé pour le ${new Date(p.scheduled_at).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}`);
+    loadScheduled();
+  };
+
+  const cancelScheduled = async (id: number) => {
+    setScheduleBusy(true);
+    try {
+      await deleteWallPost(id);
+      setScheduled((cur) => cur.filter((s) => s.id !== id));
+      show('Message programmé annulé');
+    } catch (e) { show(errMsg(e)); } finally { setScheduleBusy(false); }
+  };
+
+  const fmtDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+
   return (
     <div className="max-w-3xl mx-auto w-full px-4 sm:px-6 py-8 space-y-5">
       <PageHeader
@@ -336,7 +368,31 @@ export default function Wall() {
           </button>
           <PrimaryButton icon="edit" onClick={() => setComposerOpen(true)} className="hidden sm:inline-flex">Publier</PrimaryButton>
         </div>
+        {isIanimateur && (
+          <div className="mt-2 border-t border-surface-container pt-2 flex items-center justify-end">
+            <GhostButton icon="schedule" onClick={() => setScheduleOpen(true)}>Programmer un message</GhostButton>
+          </div>
+        )}
       </SectionCard>
+
+      {isIanimateur && scheduled.length > 0 && (
+        <SectionCard className="p-4">
+          <h2 className="font-headline text-label-lg text-on-surface">Messages programmés</h2>
+          <p className="font-body text-body-sm text-outline">Ils apparaîtront sur le Mur à la date choisie et seront notifiés à tous les IAmbassadeurs.</p>
+          <ul className="mt-2 space-y-2">
+            {scheduled.map((s) => (
+              <li key={s.id} className="flex items-start justify-between gap-3 rounded-xl bg-surface-container-low px-3 py-2">
+                <div className="min-w-0">
+                  <p className="font-body text-body-sm text-on-surface line-clamp-2">{plainMentions(s.body)}</p>
+                  <p className="font-body text-body-xs text-outline">Le {fmtDate(s.scheduled_at)}</p>
+                </div>
+                <GhostButton icon="delete" onClick={() => cancelScheduled(s.id)} disabled={scheduleBusy} className="shrink-0">Annuler</GhostButton>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
+
       {error && <StitchAlert kind="error">{error}</StitchAlert>}
       {!posts ? (
         <div className="flex justify-center py-10"><StitchSpinner /></div>
@@ -376,6 +432,25 @@ export default function Wall() {
             />
           </div>
         )}
+      </Modal>
+
+      <Modal open={scheduleOpen} onClose={() => setScheduleOpen(false)} title="Programmer un message" icon="schedule">
+        <div className="space-y-3">
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Le message restera masqué jusqu'à la date choisie. À son apparition, un e-mail sera envoyé à tous les IAmbassadeurs, quel que soit leur réglage de notification.
+          </p>
+          <label className="block space-y-1.5">
+            <span className="font-headline text-label-sm text-on-surface-variant uppercase tracking-wider">Date et heure de publication</span>
+            <input
+              type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)}
+              className={inputCls}
+            />
+          </label>
+          <Composer
+            autoFocus={false} rows={4} submitLabel="Programmer" placeholder="Le message qui apparaîtra à la date choisie…"
+            onCancel={() => setScheduleOpen(false)} onSubmit={schedule}
+          />
+        </div>
       </Modal>
       {Toast}
     </div>
