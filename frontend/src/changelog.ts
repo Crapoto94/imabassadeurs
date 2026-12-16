@@ -12,6 +12,13 @@ export type Release = { version: string; date: string; type: 'minor' | 'patch'; 
 
 export const VERSIONS: Release[] = [
   {
+    version: '1.6.0', date: '2026-12-16', type: 'minor', title: 'Messages programmés sur le Mur et accès réservé',
+    items: [
+      "Le Mur de l'IA est désormais réservé aux agents ayant un rôle (IAmbassadeur, IA.Éclaireur, IAnimateur, Admin), comme les fils de commentaires.",
+      "IAnimateurs et administrateurs : programmez l'apparition d'un message sur le Mur à une date donnée ; à l'échéance, un e-mail de notification est envoyé à tous les IAmbassadeurs, quel que soit leur réglage de notification.",
+    ],
+  },
+  {
     version: '1.5.0', date: '2026-12-11', type: 'minor', title: 'Indicateurs d\'engagement et lecture PDF suivie',
     items: [
       "Analyse : nouveaux indicateurs d'engagement — utilisateurs actifs sur 24 h / 7 j / 30 j, participation aux votes et répartition des interactions par module.",
