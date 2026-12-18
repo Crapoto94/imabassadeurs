@@ -167,8 +167,8 @@ export function ProgressBar({ value, className = '' }: { value: number; classNam
   );
 }
 
-export function Modal({ open, onClose, title, icon, children }: {
-  open: boolean; onClose: () => void; title: string; icon?: string; children: ReactNode;
+export function Modal({ open, onClose, title, icon, children, maxWidthClass = 'max-w-xl' }: {
+  open: boolean; onClose: () => void; title: string; icon?: string; children: ReactNode; maxWidthClass?: string;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -182,7 +182,7 @@ export function Modal({ open, onClose, title, icon, children }: {
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
-        className="bg-surface-container-lowest rounded-3xl w-full max-w-xl p-6 shadow-modal space-y-4 max-h-[90vh] overflow-y-auto"
+        className={`bg-surface-container-lowest rounded-3xl w-full ${maxWidthClass} p-6 shadow-modal space-y-4 max-h-[90vh] overflow-y-auto`}
         role="dialog" aria-modal="true" aria-label={title}
       >
         <div className="flex items-center justify-between pb-2">

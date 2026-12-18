@@ -19,6 +19,7 @@ import Account from './pages/Account';
 import Ambassadors from './pages/Ambassadors';
 import RateDigest from './pages/RateDigest';
 import Wall from './pages/Wall';
+import Prompts from './pages/Prompts';
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/analyse" element={<ProtectedRoute roles={['ianimateur']}><Analytics /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Admin /></ProtectedRoute>} />
         <Route path="/mur" element={<ProtectedRoute roles={['iambassadeur', 'iaeclaireur', 'ianimateur']}><Wall /></ProtectedRoute>} />
+        <Route path="/prompts" element={<Prompts />} />
         <Route path="/iambassadeurs" element={<Ambassadors />} />
         <Route path="/compte" element={<Account />} />
       </Route>

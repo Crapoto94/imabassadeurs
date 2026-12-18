@@ -2,7 +2,7 @@ const { db, SCHEMA } = require('../../pg_db');
 const { logAction } = require('../../utils/audit');
 
 // Le scope d'un thème = le type d'entité auquel il s'applique (polymorphe).
-const SCOPES = ['resource', 'experiment', 'risk'];
+const SCOPES = ['resource', 'experiment', 'risk', 'prompt'];
 
 function normalizeIds(themeIds) {
   let v = themeIds;

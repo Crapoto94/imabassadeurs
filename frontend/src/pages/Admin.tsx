@@ -23,6 +23,7 @@ const SCOPE_LABELS: Record<string, string> = {
   resource: 'Base documentaire',
   experiment: 'Expérimentations',
   risk: 'Risques',
+  prompt: 'Prompts (thèmes)',
 };
 
 type TabKey = 'users' | 'prompts' | 'themes' | 'backlog' | 'announcements' | 'settings' | 'audit' | 'mails';
@@ -788,7 +789,7 @@ function MailLogTab() {
 }
 
 // ── Onglet Thèmes ──
-const THEME_SCOPES: ThemeScope[] = ['resource', 'experiment', 'risk'];
+const THEME_SCOPES: ThemeScope[] = ['resource', 'experiment', 'risk', 'prompt'];
 
 function ThemesTab() {
   const { show, Toast } = useToast();
@@ -883,7 +884,7 @@ function ThemesTab() {
       <SectionCard className="p-6">
         <h2 className="font-headline text-headline-md text-primary font-bold mb-1">Groupes thématiques</h2>
         <p className="font-body text-body-sm text-on-surface-variant">
-          Trois nomenclatures indépendantes (base documentaire, expérimentations, risques). Créez, renommez, réordonnez, activez/désactivez ou supprimez les thèmes.
+          Quatre nomenclatures indépendantes (base documentaire, expérimentations, risques, thèmes des prompts — un prompt peut en avoir plusieurs). Créez, renommez, réordonnez, activez/désactivez ou supprimez les thèmes.
         </p>
       </SectionCard>
 

@@ -12,6 +12,7 @@ const sectionOf = (path: string): keyof BadgeCounts | null => {
     case 'risques': return 'risques';
     case 'votes': return 'votes';
     case 'mur': return 'mur';
+    case 'prompts': return 'prompts';
     default: return null;
   }
 };

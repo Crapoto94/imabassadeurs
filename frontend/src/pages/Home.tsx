@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { castVote, getExperiments, getPrinciples, getResources, getRisks, getStats, getThemes, getVotes, joinExperiment } from '../api/endpoints';
+import { castVote, getExperiments, getLibraryPrompts, getPrinciples, getResources, getRisks, getStats, getThemes, getVotes, joinExperiment } from '../api/endpoints';
 import { useAuth } from '../hooks/useAuth';
 import { useGamification } from '../hooks/useGamification';
 import CommentThread from '../components/CommentThread';
@@ -9,7 +9,7 @@ import {
   Avatar, GhostButton, Modal, PrimaryButton, RoleBadge, SectionCard, StitchInput,
   StitchSelect, StitchSpinner, ProgressBar, timeAgo, useToast,
 } from '../components/stitch';
-import type { Experiment, Principle, Resource, Risk, Theme, VoteSession } from '../types';
+import type { Experiment, Principle, Prompt, Resource, Risk, Theme, VoteSession } from '../types';
 
 type FeedItem =
   | { kind: 'experiment'; date: string; data: Experiment }
@@ -49,7 +49,7 @@ const FEED_TYPE_OPTIONS: { kind: FeedKind; label: string }[] = [
   { kind: 'vote', label: 'Votes' },
 ];
 
-const THEME_SCOPES: { scope: Theme['scope']; label: string }[] = [
+const THEME_SCOPES: { scope: 'resource' | 'experiment' | 'risk'; label: string }[] = [
   { scope: 'experiment', label: 'Expérimentations' },
   { scope: 'risk', label: 'Risques' },
   { scope: 'resource', label: 'Ressources' },
@@ -308,6 +308,7 @@ export default function Home() {
   const [resources, setResources] = useState<Resource[]>([]);
   const [votes, setVotes] = useState<VoteSession[]>([]);
   const [themes, setThemes] = useState<Theme[]>([]);
+  const [topPrompts, setTopPrompts] = useState<Prompt[]>([]);
   const [loading, setLoading] = useState(true);
   const [composerOpen, setComposerOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -320,7 +321,7 @@ export default function Home() {
 
   async function load() {
     try {
-      const [s, p, e, r, res, v, t] = await Promise.all([
+      const [s, p, e, r, res, v, t, tp] = await Promise.all([
         getStats().catch(() => null),
         getPrinciples().catch(() => []),
         getExperiments().catch(() => []),
@@ -328,8 +329,9 @@ export default function Home() {
         getResources({ status: 'published' }).catch(() => []),
         getVotes().catch(() => []),
         getThemes().catch(() => []),
+        getLibraryPrompts({ sort: 'copies', limit: 3 }).catch(() => []),
       ]);
-      setStats(s); setPrinciples(p); setExperiments(e); setRisks(r); setResources(res); setVotes(v); setThemes(t);
+      setStats(s); setPrinciples(p); setExperiments(e); setRisks(r); setResources(res); setVotes(v); setThemes(t); setTopPrompts(tp);
     } finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
@@ -371,7 +373,7 @@ export default function Home() {
     const next = filterTypes.includes(kind) ? filterTypes.filter((k) => k !== kind) : [...filterTypes, kind];
     setFilterTypes(next);
     if (next.length) {
-      const allowed = new Set(themes.filter((t) => next.includes(t.scope)).map((t) => t.slug));
+      const allowed = new Set(themes.filter((t) => (next as string[]).includes(t.scope)).map((t) => t.slug));
       setFilterThemes((prev) => prev.filter((slug) => allowed.has(slug)));
     }
   }
@@ -474,6 +476,36 @@ export default function Home() {
                   ? `Plus que ${summary.next_level_points - summary.points} pts avant le niveau ${summary.level + 1}.`
                   : 'Niveau maximal atteint.'}
               </p>
+            </SectionCard>
+          )}
+
+          {topPrompts.length > 0 && topPrompts[0].copies > 0 && (
+            <SectionCard className="p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-headline text-headline-sm text-primary flex items-center gap-2">
+                  <span className="material-symbols-outlined text-secondary text-[20px]">terminal</span>
+                  Prompts les plus copiés
+                </h3>
+                <Link to="/prompts" className="font-headline text-label-sm text-secondary hover:underline whitespace-nowrap">Tout voir</Link>
+              </div>
+              <div className="flex flex-col gap-1">
+                {topPrompts.map((p, i) => (
+                  <Link
+                    key={p.id}
+                    to="/prompts"
+                    state={{ openPromptId: p.id }}
+                    className="group flex items-center gap-2.5 p-2 rounded-lg hover:bg-surface-container-low transition-colors"
+                  >
+                    <span className={`w-6 h-6 rounded-full text-on-secondary font-headline text-label-sm flex items-center justify-center shrink-0 ${i === 0 ? 'bg-primary' : i === 1 ? 'bg-secondary' : 'bg-secondary/70'}`}>
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-headline text-label-md text-on-surface group-hover:text-secondary truncate">{p.title}</span>
+                      <span className="block font-body text-[11px] text-outline">{p.copies} copie{p.copies > 1 ? 's' : ''}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </SectionCard>
           )}
 

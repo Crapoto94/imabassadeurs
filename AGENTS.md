@@ -52,8 +52,10 @@ frontend/src/
   api/client.ts, api/endpoints.ts   appels API centralisés
   components/                       Layout, stitch.tsx, ui.tsx, Themes, VideoEmbed, PdfEmbed, PdfThumb, …
   pages/                            Home, Resources(+Detail), Experiments(+Detail), Risks(+Detail),
-                                    Votes(+Detail), Mapping, Analytics, Admin, Account, Login, RateDigest
+                                    Votes(+Detail), Mapping, Analytics, Admin, Account, Login, RateDigest,
+                                    Prompts, Wall, Ambassadors
   types.ts                          types partagés
+  utils/promptImport.ts             import texte / Markdown / JSON et modèles de prompts
   index.css                         Tailwind + Material Symbols
 ```
 
@@ -122,8 +124,9 @@ Contrôler aussi : diff sans corruption d'accents, pas de `.env`/secrets/`upload
 `/auth`, `/admin` (users, rôles, paramètres, prompts IA, audit), `/themes`,
 `/resources` (+`/:id/review`, `/:id/rate`, `/:id/synthesize`), `/experiments`
 (+`/:id/status`, `/:id/join`, `/:id/synthesize`), `/risks` (+`/:id/amend`,
-`/:id/synthesize`), `/votes`, `/mapping` (graph, principles, links, clusters, consensus),
-`/analytics` (kpi, activity, interactions, digest-quality), `/account`, `/comments`.
+`/:id/synthesize`), `/votes`, `/prompts` (+`/bulk`, `/:id/copy`, `/:id/favorite`),
+`/mapping` (graph, principles, links, clusters, consensus), `/analytics` (kpi, activity,
+interactions, digest-quality), `/account`, `/comments`.
 
 ## Tables principales
 
@@ -132,4 +135,4 @@ Contrôler aussi : diff sans corruption d'accents, pas de `.env`/secrets/`upload
 `resource_ratings`, `experiments`, `experiment_participants`, `risks`, `risk_amendments`,
 `vote_sessions/options/responses`, `charter_principles`, `idea_links`,
 `idea_clusters(+/items)`, `themes`, `entity_themes`, `ai_prompts`,
-`notification_*`, `app_settings`, `audit_log`.
+`prompts`, `prompt_favorites`, `notification_*`, `app_settings`, `audit_log`.

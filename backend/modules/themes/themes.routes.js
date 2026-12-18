@@ -6,7 +6,7 @@ const { asyncHandler } = require('../../utils/errors');
 const router = express.Router();
 const id = (v) => parseInt(v, 10);
 
-// GET /api/v1/themes?scope=resource|experiment|risk&all=true (admin/IAnimateur)
+// GET /api/v1/themes?scope=resource|experiment|risk|prompt&all=true (admin/IAnimateur)
 router.get('/', requireAuth, asyncHandler(async (req, res) => {
   const isMod = req.user.roles.includes('admin') || req.user.roles.includes('ianimateur');
   const includeInactive = req.query.all === 'true' && isMod;

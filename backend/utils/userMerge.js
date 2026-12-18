@@ -8,6 +8,7 @@ const SIMPLE_REFS = [
   ['comments', 'author_id'],
   ['resources', 'proposed_by'],
   ['resources', 'reviewed_by'],
+  ['prompts', 'created_by'],
   ['experiments', 'created_by'],
   ['risks', 'proposed_by'],
   ['risk_amendments', 'amended_by'],
@@ -31,6 +32,7 @@ const CONFLICT_REFS = [
   ['resource_ratings', 'user_id', 'resource_id'],
   ['experiment_participants', 'user_id', 'experiment_id'],
   ['vote_responses', 'user_id', 'session_id'],
+  ['prompt_favorites', 'user_id', 'prompt_id'],
   ['notification_preferences', 'user_id', 'category'],
 ];
 

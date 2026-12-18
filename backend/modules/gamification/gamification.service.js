@@ -3,6 +3,7 @@ const { db, SCHEMA } = require('../../pg_db');
 // Pondération des actions contributives (calculées à la volée, aucune table de points).
 const POINTS = {
   resource: 25,             // proposer une ressource publiée
+  prompt: 15,               // partager un prompt dans la bibliothèque
   experiment: 35,           // proposer une expérimentation
   join_experiment: 10,      // rejoindre une expérimentation
   risk: 25,                 // proposer un risque
@@ -75,6 +76,8 @@ async function computeFor(userId) {
   // ── Base : actions réalisées ──
   const resources = await count(
     `SELECT count(*)::int AS n FROM ${SCHEMA}.resources WHERE proposed_by=$1 AND status='published'`, [userId]);
+  const prompts = await count(
+    `SELECT count(*)::int AS n FROM ${SCHEMA}.prompts WHERE created_by=$1`, [userId]);
   const experiments = await count(
     `SELECT count(*)::int AS n FROM ${SCHEMA}.experiments WHERE created_by=$1`, [userId]);
   const joined = await count(
@@ -132,7 +135,7 @@ async function computeFor(userId) {
   const votePoints = votes * POINTS.vote + voteOptions * POINTS.vote_option;
 
   const basePoints =
-    resources * POINTS.resource + experiments * POINTS.experiment + joined * POINTS.join_experiment
+    resources * POINTS.resource + prompts * POINTS.prompt + experiments * POINTS.experiment + joined * POINTS.join_experiment
     + risks * POINTS.risk + lecturePoints + commentPoints + votePoints + ratings * POINTS.rating;
 
   const impact = [
@@ -147,7 +150,7 @@ async function computeFor(userId) {
   const impactPoints = impact.reduce((s, i) => s + i.points, 0);
 
   const axes = [
-    { key: 'documentation', label: 'Documentation', count: resources + lectures + ratings, points: resources * POINTS.resource + lecturePoints + ratings * POINTS.rating },
+    { key: 'documentation', label: 'Documentation', count: resources + lectures + ratings + prompts, points: resources * POINTS.resource + lecturePoints + ratings * POINTS.rating + prompts * POINTS.prompt },
     { key: 'usecases', label: "Cas d'usage", count: experiments + joined, points: experiments * POINTS.experiment + joined * POINTS.join_experiment },
     { key: 'risks', label: 'Risques', count: risks, points: risks * POINTS.risk },
     { key: 'participation', label: 'Participation', count: topComments + replies + votes + voteOptions, points: commentPoints + votePoints },
@@ -203,6 +206,7 @@ async function computeFor(userId) {
     next_steps,
     breakdown: {
       resources: { count: resources, points: resources * POINTS.resource },
+      prompts: { count: prompts, points: prompts * POINTS.prompt },
       experiments: { count: experiments, points: experiments * POINTS.experiment },
       joined: { count: joined, points: joined * POINTS.join_experiment },
       risks: { count: risks, points: risks * POINTS.risk },

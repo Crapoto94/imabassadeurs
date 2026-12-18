@@ -4,7 +4,7 @@ const apm = require('./apm');
 const ia = require('./ia');
 const { renderRichText } = require('../utils/richText');
 
-const CATEGORIES = ['app', 'comment_replies', 'resources', 'risks', 'my_experiments', 'other_experiments'];
+const CATEGORIES = ['app', 'comment_replies', 'resources', 'risks', 'my_experiments', 'other_experiments', 'prompts'];
 
 async function getSettings() {
   return db.get(`SELECT * FROM ${SCHEMA}.app_settings WHERE id = 1`);
@@ -194,13 +194,14 @@ const plain = (t) => String(t || '').replace(/@\[([^\]\n]{1,80})\]\((\d+|all)\)/
 
 // Activité du jour : événements personnels non résumés + contenus publics créés aujourd'hui.
 async function collectToday(user) {
-  const [events, resources, experiments, risks, posts, comments] = await Promise.all([
+  const [events, resources, experiments, risks, prompts, posts, comments] = await Promise.all([
     db.all(`SELECT message FROM ${SCHEMA}.notification_events
              WHERE user_id = $1 AND sent_at IS NULL AND ${TODAY} ORDER BY created_at`, [user.id]),
     db.all(`SELECT title FROM ${SCHEMA}.resources
              WHERE status = 'published' AND COALESCE(reviewed_at, created_at)::date = current_date ORDER BY id DESC`),
     db.all(`SELECT title FROM ${SCHEMA}.experiments WHERE ${TODAY} ORDER BY id DESC`),
     db.all(`SELECT title FROM ${SCHEMA}.risks WHERE ${TODAY} ORDER BY id DESC`),
+    db.all(`SELECT title FROM ${SCHEMA}.prompts WHERE ${TODAY} ORDER BY id DESC`),
     db.all(`SELECT p.body, u.display_name FROM ${SCHEMA}.wall_posts p
               LEFT JOIN ${SCHEMA}.users u ON u.id = p.author_id
              WHERE p.deleted_at IS NULL AND (p.created_at AT TIME ZONE 'Europe/Paris')::date = (now() AT TIME ZONE 'Europe/Paris')::date
@@ -210,7 +211,7 @@ async function collectToday(user) {
              WHERE c.deleted_at IS NULL AND (c.created_at AT TIME ZONE 'Europe/Paris')::date = (now() AT TIME ZONE 'Europe/Paris')::date
                AND c.author_id IS DISTINCT FROM $1 ORDER BY c.id DESC LIMIT 10`, [user.id]),
   ]);
-  return { events, resources, experiments, risks, posts, comments };
+  return { events, resources, experiments, risks, prompts, posts, comments };
 }
 
 function todayHtml(user, data) {
@@ -226,6 +227,7 @@ function todayHtml(user, data) {
         section('Nouvelles ressources publiées', data.resources.map((r) => r.title)),
         section('Nouvelles expérimentations', data.experiments.map((e) => e.title)),
         section('Nouveaux risques', data.risks.map((r) => r.title)),
+        section('Nouveaux prompts', (data.prompts || []).map((p) => p.title)),
         section('Le Mur — nouveaux messages', data.posts.map((p) => `${p.display_name || 'Un membre'} : ${plain(p.body).slice(0, 160)}`)),
         section('Le Mur — nouveaux commentaires', data.comments.map((c) => `${c.display_name || 'Un membre'} : ${plain(c.body).slice(0, 160)}`)),
       ].join('')

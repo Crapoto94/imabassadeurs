@@ -1,5 +1,5 @@
 import { api, API_URL } from './client';
-import type { AiResult, Ambassador, Announcement, AnnouncementAdmin, AnnouncementKind, BacklogItem, BacklogStatus, BacklogType, Comment, Experiment, GamificationSummary, GraphData, Principle, Resource, Risk, ScheduledWallPost, Theme, User, VoteSession, WallPost } from '../types';
+import type { AiResult, Ambassador, Announcement, AnnouncementAdmin, AnnouncementKind, BacklogItem, BacklogStatus, BacklogType, Comment, Experiment, GamificationSummary, GraphData, Principle, Prompt, Resource, Risk, ScheduledWallPost, Theme, User, VoteSession, WallPost } from '../types';
 
 // ── Auth ──
 export const getMe = () => api.get<{ user: User }>('/api/v1/auth/me').then((r) => r.data.user);
@@ -36,6 +36,22 @@ export const setResourceProgress = (id: number, progressPct: number) =>
   api.put(`/api/v1/resources/${id}/progress`, { progress_pct: progressPct }).then((r) => r.data);
 export const completeResource = (id: number) =>
   api.post(`/api/v1/resources/${id}/complete`).then((r) => r.data);
+
+// ── Bibliothèque de prompts (accessible à tous les utilisateurs connectés) ──
+export const getLibraryPrompts = (params?: Record<string, unknown>) =>
+  api.get<Prompt[]>('/api/v1/prompts', { params }).then((r) => r.data);
+export const createLibraryPrompt = (data: Record<string, unknown>) =>
+  api.post<Prompt>('/api/v1/prompts', data).then((r) => r.data);
+export const createLibraryPromptsBulk = (prompts: Record<string, unknown>[]) =>
+  api.post<{ ids: number[]; count: number }>('/api/v1/prompts/bulk', { prompts }).then((r) => r.data);
+export const updateLibraryPrompt = (id: number, data: Record<string, unknown>) =>
+  api.put<Prompt>(`/api/v1/prompts/${id}`, data).then((r) => r.data);
+export const deleteLibraryPrompt = (id: number) =>
+  api.delete(`/api/v1/prompts/${id}`).then((r) => r.data);
+export const registerLibraryPromptCopy = (id: number) =>
+  api.post<{ id: number; copies: number }>(`/api/v1/prompts/${id}/copy`).then((r) => r.data);
+export const toggleLibraryPromptFavorite = (id: number) =>
+  api.post<{ id: number; favorite: boolean }>(`/api/v1/prompts/${id}/favorite`).then((r) => r.data);
 
 // ── Expérimentations ──
 export const getExperiments = (params?: Record<string, unknown>) =>
@@ -228,7 +244,7 @@ export const deleteWallComment = (id: number) =>
   api.delete<WallPost>(`/api/v1/wall/comments/${id}`).then((r) => r.data);
 
 // ── Pastilles « nouveau » du menu ──
-export type BadgeCounts = Partial<Record<'ressources' | 'experimentations' | 'risques' | 'votes' | 'mur' | 'admin' | 'votes_closing', number>>;
+export type BadgeCounts = Partial<Record<'ressources' | 'experimentations' | 'risques' | 'votes' | 'mur' | 'prompts' | 'admin' | 'votes_closing', number>>;
 export const getBadges = () => api.get<BadgeCounts>('/api/v1/badges').then((r) => r.data);
 export const markSectionSeen = (section: string) => api.post(`/api/v1/badges/${section}/seen`).then((r) => r.data);
 

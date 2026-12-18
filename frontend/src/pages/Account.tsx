@@ -16,6 +16,7 @@ const CATEGORIES: { key: string; label: string }[] = [
   { key: 'risks', label: 'Le module Risques' },
   { key: 'my_experiments', label: 'Mes expérimentations' },
   { key: 'other_experiments', label: 'Les autres expérimentations' },
+  { key: 'prompts', label: 'La bibliothèque de prompts' },
 ];
 const FREQUENCIES = [
   { key: 'instant', label: 'À chaque nouveauté' },

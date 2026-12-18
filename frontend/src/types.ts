@@ -1,6 +1,6 @@
 export type Role = 'admin' | 'iambassadeur' | 'iaeclaireur' | 'ianimateur';
 
-export type ThemeScope = 'resource' | 'experiment' | 'risk';
+export type ThemeScope = 'resource' | 'experiment' | 'risk' | 'prompt';
 
 export interface Theme {
   id: number;
@@ -69,6 +69,23 @@ export interface Resource {
   created_at: string;
   edited_at?: string | null;
   themes?: Theme[];
+}
+
+export interface Prompt {
+  id: number;
+  title: string;
+  description: string;
+  prompt: string;
+  themes: Theme[];
+  tags: string[];
+  tools: string[];
+  created_by: number;
+  created_by_name: string;
+  created_by_avatar_v?: number | null;
+  created_at: string;
+  edited_at?: string | null;
+  copies: number;
+  favorite: boolean;
 }
 
 export interface Experiment {

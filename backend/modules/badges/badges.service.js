@@ -14,6 +14,8 @@ const COUNTS = {
            WHERE status = 'open' AND opens_at > $2 AND created_by <> $1`,
   mur: `SELECT count(*)::int AS n FROM ${SCHEMA}.wall_posts
          WHERE deleted_at IS NULL AND created_at > $2 AND author_id IS DISTINCT FROM $1`,
+  prompts: `SELECT count(*)::int AS n FROM ${SCHEMA}.prompts
+             WHERE created_at > $2 AND created_by <> $1`,
 };
 const SECTIONS = Object.keys(COUNTS);
 

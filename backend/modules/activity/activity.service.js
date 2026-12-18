@@ -1,7 +1,7 @@
 const { db, SCHEMA } = require('../../pg_db');
 
 const SECTIONS = [
-  'home', 'ressources', 'experimentations', 'risques', 'votes', 'mur',
+  'home', 'ressources', 'experimentations', 'risques', 'votes', 'mur', 'prompts',
   'iambassadeurs', 'cartographie', 'analyse', 'admin', 'compte',
 ];
 

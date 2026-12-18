@@ -98,6 +98,7 @@ export default function Layout() {
     { to: '/risques', label: 'Risques', icon: 'warning', badge: 'risques' as keyof BadgeCounts, show: true },
     { to: '/votes', label: 'Votes', icon: 'how_to_vote', badge: 'votes' as keyof BadgeCounts, show: true },
     { to: '/mur', label: 'Le Mur', icon: 'forum', badge: 'mur' as keyof BadgeCounts, show: canInteract },
+    { to: '/prompts', label: 'Prompt', icon: 'terminal', badge: 'prompts' as keyof BadgeCounts, show: true },
     { to: '/iambassadeurs', label: 'Les IAmbassadeurs', icon: 'groups', show: true },
     { to: '/cartographie', label: 'Cartographie', icon: 'hub', show: isIanimateur },
     { to: '/analyse', label: 'Analyse', icon: 'analytics', show: isIanimateur },
