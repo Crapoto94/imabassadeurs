@@ -12,6 +12,15 @@ export type Release = { version: string; date: string; type: 'minor' | 'patch'; 
 
 export const VERSIONS: Release[] = [
   {
+    version: '1.7.0', date: '2026-12-18', type: 'minor', title: 'Bibliothèque de prompts partagée',
+    items: [
+      "Nouvelle rubrique « Prompt » : recherchez, copiez et partagez les prompts utiles du réseau ; elle est accessible à tous les utilisateurs, y compris sans rôle.",
+      "Filtres repliables par thème, outil ou tag, favoris, tri, compteur de copies et liste des prompts les plus copiés sur la page d'accueil.",
+      "Ajout d'un prompt ou de plusieurs à la fois : saisie en série ou import de fichiers Texte, Markdown (.md) ou JSON, avec aperçu et modèles téléchargeables.",
+      "Un prompt peut avoir plusieurs thèmes, gérables dans Admin › Thèmes ; notification des nouveaux prompts et +15 points de gamification par prompt partagé.",
+    ],
+  },
+  {
     version: '1.6.1', date: '2026-12-16', type: 'patch', title: 'Mise en forme des messages programmés et lien vers le Mur',
     items: [
       "L'e-mail des messages programmés reprend la mise en forme du message : gras, italique, listes à puces ou numérotées, citations, liens, retours à la ligne et paragraphes.",

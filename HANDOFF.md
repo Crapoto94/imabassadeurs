@@ -5,15 +5,18 @@ Complément durable : `AGENTS.md` (conventions/commandes). Ce fichier décrit **
 fait, les décisions et ce qui reste**.
 
 - **Dépôt** : `origin` → https://github.com/Crapoto94/imabassadeurs (branche `main`).
-- **Dernier commit** : `chore(release): publier la version 1.6.1` (voir `git log`).
-- **Statut** : services locaux actifs (backend `5310`, frontend `5311`), PostgreSQL `5432`.
-  **Version applicative** : `1.6.1` (journal `frontend/src/changelog.ts`, alignée sur les
-  deux `package.json` et Swagger).
+- **Dernier commit** : `ce7aa15` — `chore(release): publier la version 1.6.1` (voir `git log`).
+- **Statut** : version **1.7.0** préparée localement (non commitée) : bibliothèque de prompts,
+  migrations `023_prompts` et `024_prompt_themes` appliquées au démarrage du backend.
+  Paquets DMZ générés : `dist-dmz-1.7.0.zip` et `dist-dmz-1.7.0.tar.gz`.
+  **Version applicative** : `1.7.0` (journal `frontend/src/changelog.ts`, alignée sur les
+  deux `package.json` et Swagger). Serveurs locaux arrêtés après vérification.
 
 ## Historique récent
 
 | Commit | Contenu |
 |---|---|
+| `feat(prompts)` (1.7.0) | **Bibliothèque de prompts partagée** accessible à tous les utilisateurs connectés : recherche et filtres repliables, copie, favoris, ajout unique ou multiple (saisie en série + import texte / Markdown `.md` / JSON avec aperçu et modèles téléchargeables), plusieurs thèmes par prompt gérables dans Admin › Thèmes, entrée « Prompt » dans le menu, prompts les plus copiés sur l'accueil, notifications et gamification (+15 pts) — migrations `023_prompts` / `024_prompt_themes` |
 | `feat(wall)` (1.6.1) | E-mail des messages programmés **enrichi** (gras, italique, listes, citations, liens, sauts de ligne, paragraphes ; HTML échappé) + lien « Ouvrir le Mur de l'IA » vers `<base>/mur` (`appBaseUrl()` : `APP_URL`, repli `CORS_ORIGIN`) ; rendu identique sur le Mur + boutons Gras/Italique/Liste à puces dans le composeur |
 | `feat(wall)` (1.6.0) | Mur réservé aux agents ayant un rôle ; **messages programmés** sur le Mur (IAnimateur/Admin) : apparition à date donnée + e-mail à tous les IAmbassadeurs, hors préférences de notification (migration `022`) |
 | `eabe239` | Publication de la version `1.5.0` |
@@ -94,6 +97,23 @@ fait, les décisions et ce qui reste**.
   `frontend/src/components/RichText.tsx` (Mur : messages et commentaires) ; boutons
   Gras / Italique / Liste à puces dans le composeur. Tout le texte est échappé.
   Le lien de l'e-mail pointe vers la page du Mur (`/mur`) via `appBaseUrl()`.
+- **Bibliothèque de prompts** (`/prompts`, migrations `023_prompts` + `024_prompt_themes`) :
+  accessible à tous les utilisateurs connectés, y compris sans rôle ; thèmes = thèmes de
+  `scope='prompt'` gérables dans Admin › Thèmes ; **un prompt peut avoir plusieurs thèmes**
+  (association via `entity_themes`, comme les autres contenus) ; création pour tous,
+  modification/suppression de ses propres prompts pour tous, tous droits (modifier/supprimer
+  ceux des autres) pour tout utilisateur ayant au moins un rôle ; recherche (titre,
+  description, texte, tags, outils, auteur), filtres par thèmes, filtre outil, tags
+  cliquables, favoris par utilisateur, tri et compteur de copies ; **cartouche de filtres
+  replié par défaut** (ouvrable d'un clic, raccourci `/`) ;
+  **ajout unique** ou **ajout multiple** (saisie en série + import texte simple / Markdown
+  `.md` / JSON avec aperçu et modèles `.txt`/`.md`/`.json` téléchargeables) ; grille
+  **8/12 + latérale 4/12 comme la Base documentaire** ; liste « Prompts les plus copiés »
+  sur l'accueil, colonne de gauche entre le niveau de gamification et les raccourcis ;
+  notification catégorie `prompts` (préférence dans Mon compte) ; **+15 pts** de
+  gamification par prompt créé (axe Documentation) ; pastille de rubrique `prompts`.
+  Aucun prompt n'est préchargé au déploiement (le fichier d'exemple Copilot M365 reste
+  importable tel quel via l'onglet Import rapide).
 - **Mon compte** : édition du profil, avatar/bio, préférences de notifications et envoi
   d'un **e-mail de test** reprenant les nouveautés du jour.
 - **Contributions** :
@@ -185,7 +205,10 @@ fait, les décisions et ce qui reste**.
 `017_wall_comments` (commentaires du Mur), `018_mail_log` (journal des e-mails),
 `019_vote_extension` (date de prolongation des votes), `020_resource_video`
 (ressources vidéo + `thumbnail_path`), `021_activity_events` (pages vues),
-`022_wall_scheduled` (colonnes `scheduled_at`/`notified_at` du Mur).
+`022_wall_scheduled` (colonnes `scheduled_at`/`notified_at` du Mur),
+`023_prompts` (scope thème `prompt` + catégories initiales, préférence de notification
+`prompts`, tables `prompts` et `prompt_favorites`), `024_prompt_themes` (plusieurs thèmes
+par prompt : reprise de `category_id` dans `entity_themes` puis suppression de la colonne).
 
 ## Environnement local (dev)
 
@@ -215,6 +238,9 @@ fait, les décisions et ce qui reste**.
   compose), identifiants injectés dans le conteneur `backend`.
 - Migrations appliquées automatiquement au démarrage du backend.
 - **DMZ** : `docker-compose.dmz.yml` + `dmz/` (frontend relayant `/api` vers le backend interne).
+  Paquets de mise à jour générés à la racine : `dist-dmz-1.7.0.zip` / `dist-dmz-1.7.0.tar.gz`
+  (`docker-compose.yml`, `Dockerfile`, `nginx.conf.template`, `dist/` buildé avec `VITE_API_URL=`).
+  Déploiement : copie SSH du contenu du paquet puis `docker compose up -d --build` (ou `pulldmz.ps1`).
 - Fusion des doublons AD sans SSH : depuis Admin → Comptes, supprimer le compte en double
   (réaffecte au doublon). Script de fusion de masse disponible : `backend/scripts/merge-duplicate-users.js`
   (`--dry-run` par défaut, `--apply`).
@@ -265,13 +291,19 @@ fait, les décisions et ce qui reste**.
   (`thumbnail_path`, validation 2 Mo) ; frontend `components/VideoThumb.tsx`.
 - **Champs facultatifs** : `backend/modules/{resources,experiments,risks,votes,comments}/*`
   + formulaires frontend (bloc « Compléments »).
-- **Migrations** : `backend/migrations/001…022`.
+- **Migrations** : `backend/migrations/001…024`.
 - **Mur & e-mails** : `backend/modules/wall/*`, `backend/services/notifications.js`
   (`mail_log`, `sendScheduledWallPosts`, `appBaseUrl`), `backend/utils/richText.js`,
   `backend/services/scheduler.js`, `backend/modules/admin/admin.service.js` (`listMailLog`),
   frontend `frontend/src/pages/{Wall,Account,Admin}.tsx`, `frontend/src/components/RichText.tsx`.
 - **DMZ** : `docker-compose.dmz.yml`, `dmz/Dockerfile`, `dmz/nginx.conf.template`.
 - **Types/API** : `frontend/src/types.ts`, `frontend/src/api/endpoints.ts`.
+- **Bibliothèque de prompts** : `backend/modules/prompts/{prompts.routes.js,prompts.controller.js,prompts.service.js}`,
+  `backend/migrations/{023_prompts.sql,024_prompt_themes.sql}` ; frontend `frontend/src/pages/Prompts.tsx`,
+  `frontend/src/utils/promptImport.ts` (parseurs texte / Markdown / JSON + modèles),
+  `api/endpoints.ts`, `types.ts`, `components/Layout.tsx` (entrée « Prompt »),
+  `pages/Home.tsx` (bloc « Prompts les plus copiés »), `pages/Admin.tsx` (scope Thèmes
+  `prompt`), `pages/Account.tsx` et `hooks/useBadges.ts`.
 - **Design system** : `frontend/src/components/stitch.tsx`, tokens `frontend/tailwind.config.js`,
   animations d'en-tête dans `frontend/src/index.css`.
 
@@ -282,4 +314,4 @@ fait, les décisions et ce qui reste**.
    (`npm run dev` ou `test-site-restart.cmd`).
 3. Se connecter sur http://localhost:5311 (`admin` / `admin`), vérifier `git status` et
    `GET /api/status`.
-4. Le backend applique automatiquement les migrations (`022` incluse) à son démarrage.
+4. Le backend applique automatiquement les migrations (`024` incluse) à son démarrage.
